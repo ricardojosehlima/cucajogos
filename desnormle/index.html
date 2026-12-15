@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1323" />
+  <meta name="description" content="DESNORMLE — cinco letras, seis tentativas, uma palavra!" />
+  <title>DESNORMLE — Protótipo 03</title>
+  <style>
+  :root { color-scheme: dark; --bg:#0d1323; --card:#141e31; --line:#364158; --text:#f1f4f7; --muted:#a2afc6; --green:#3c9373; --yellow:#bb924e; --gray:#3f4b61; --accent:#b6f08e; --danger:#e7a8a8; --w: min(100vw - 24px, 504px); }
+  *, *::before, *::after {box-sizing:border-box}
+  html {height:100%;-webkit-text-size-adjust:100%}
+  body {margin:0;min-height:100%;background:radial-gradient(ellipse 90% 40% at 50% 0%, #1e2b43 0%, var(--bg) 83%);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+  button {font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+  .shell {width:var(--w);margin:0 auto;min-height:100svh;display:flex;flex-direction:column;align-items:stretch;padding:14px 0 max(16px,env(safe-area-inset-bottom))}
+  header {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 1px 11px;border-bottom:1px solid #364158}
+  .brandline {display:flex;flex-direction:column;gap:2px;min-width:0}
+  .logo {font-weight:850;letter-spacing:-.085em;font-size:clamp(26px,7vw,36px);line-height:1.05;white-space:nowrap}
+  .logo .des {color:var(--accent)} .logo .break {display:inline-block;margin:0 2px;color:#edbe6f;transform:rotate(-12deg)}
+  .subline {font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  .iconbtn {border:1px solid var(--line);border-radius:50%;width:39px;height:39px;min-width:39px;background:#19263b;color:var(--text);display:grid;place-items:center;font-weight:750}
+  .top-tools {display:flex;align-items:center;gap:6px}
+  .statusbar {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 10px;color:#b4bfd2;font-size:12px;font-weight:650}
+  .pill {padding:5px 10px;border:1px solid #36455b;border-radius:99px;background:#152138;color:#d6e0ef}
+  .note {min-height:24px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:0 10px}
+  .note.error {color:var(--danger)} .note.success {color:var(--accent)}
+  .board {display:grid;grid-template-rows:repeat(6,var(--tile));gap:var(--gap);align-self:center;margin:9px 0 13px;--gap:5px;--tile:clamp(37px, min(calc((100vw - 74px) / 5), 6.8svh), 59px)}
+  .grid-row {display:grid;grid-template-columns:repeat(5,var(--tile));gap:var(--gap)}
+  .tile {border:1.5px solid #36435a;background:#152037;border-radius:5px;display:grid;place-items:center;font-size:clamp(21px,5.5vw,32px);line-height:1;font-weight:800;letter-spacing:.01em;color:#f7f9fb;text-transform:uppercase;user-select:none;transition:transform .12s,background .15s}
+  .tile.filled {border-color:#708098;background:#223049}
+  .tile.current {border-color:#819bb3}
+  .tile.correct {background:var(--green);border-color:var(--green)}
+  .tile.present {background:var(--yellow);border-color:var(--yellow)}
+  .tile.absent {background:var(--gray);border-color:var(--gray)}
+  .tile.pop {animation:pop .12s ease-out}
+  .grid-row.shake {animation:shake .36s}
+  @keyframes pop {50%{transform:scale(1.11)}}
+  @keyframes shake {0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+  .controls {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 auto 12px;max-width:390px}
+  .softbtn {color:#d7e5f3;border:1px solid #3a4b66;border-radius:9px;background:#1a2a41;font-size:13px;font-weight:700;padding:9px 14px;min-height:36px}
+  .softbtn:disabled {opacity:.43;cursor:not-allowed}
+  #hintText {margin:0 auto 10px;max-width:390px;padding:10px 12px;background:#20314a;border:1px solid #4b627a;border-radius:10px;color:#e1eaf5;text-align:center;font-size:13px;line-height:1.5}
+  #hintText[hidden] {display:none}
+  .keyboard {display:flex;flex-direction:column;gap:5px;max-width:490px;width:100%;align-self:center;margin-top:clamp(16px,3svh,32px);user-select:none;-webkit-user-select:none}
+  .keyrow {display:flex;gap:4px;justify-content:center;width:100%}
+  .key {flex:1;min-width:0;height:clamp(39px,5.8svh,55px);border:0;border-radius:5px;background:#647087;color:#fff;font-size:clamp(12px,3.5vw,16px);font-weight:750;box-shadow:inset 0 -2px 0 #0002;touch-action:manipulation}
+  .key.special {flex:1.6;font-size:clamp(10px,2.6vw,13px);letter-spacing:.015em;color:#fff}
+  .key.erase {flex:1.6;background:#a8694f;color:#fff}
+  .key.confirm {flex:1.7;background:#267f8c;color:#fff}
+  .key:not(.special).correct {background:var(--green);color:white} .key:not(.special).present {background:var(--yellow);color:white} .key:not(.special).absent {background:#2f3a50;color:#bac6d7}
+  .key:active {filter:brightness(1.18)}
+  .foot {text-align:center;font-size:11px;color:#8999af;letter-spacing:.02em;line-height:1.4;padding-top:14px}
+  .foot b{color:#b7c3d5}
+  dialog {border:1px solid #586783;background:#172239;color:#ecf1f8;border-radius:16px;box-shadow:0 28px 100px #000a;width:min(92vw,440px);max-height:88svh;padding:0;overflow:auto}
+  dialog::backdrop {background:#030812c7;backdrop-filter:blur(4px)}
+  .dialogbody {padding:22px 21px 20px}
+  .dialoghead {display:flex;justify-content:space-between;align-items:start;gap:12px}
+  h2 {font-size:23px;margin:0 0 8px;letter-spacing:-.03em}
+  p {font-size:14px;line-height:1.55;color:#ced8e8}
+  .dialogbody p {margin:7px 0 15px}
+  .tinyexample {display:flex;gap:5px;margin:14px 0 5px}
+  .exampletile {background:var(--green);color:white;padding:10px 12px;border-radius:4px;font-weight:800}
+  .explain {font-size:13px;color:#b9c8db;margin-bottom:12px}
+  .primary {border:0;background:var(--accent);color:#12201c;border-radius:10px;font-weight:800;padding:13px 16px;min-height:45px}
+  .secondary {border:1px solid #526079;background:#263750;color:#e6eef8;border-radius:10px;font-weight:750;padding:12px 13px;min-height:44px}
+  .actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+  .actions > button{flex:1}
+  .resultword {font-size:clamp(36px,12vw,50px);font-weight:850;letter-spacing:.07em;color:var(--accent);margin:4px 0 1px}
+  .refword {font-size:13px;color:#b9c7d9}
+  .stats {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:19px}
+  .stat {background:#22334c;padding:9px 4px;border-radius:8px;text-align:center}
+  .stat b {font-size:19px;display:block}.stat span{font-size:11px;color:#b6c4d8}
+  .tip {padding:12px;background:#22334a;border-radius:9px;font-size:13px;line-height:1.55;color:#d6e1ef}
+  @media (max-height:800px) {
+    .shell{padding-top:9px}
+    header{padding-bottom:7px}
+    .statusbar{margin:9px 0 6px}
+    .note{min-height:18px}
+    .board{margin:5px 0 9px;--tile:clamp(34px,5.7svh,45px);--gap:4px}
+    .controls{margin-bottom:5px}
+    .softbtn{padding:7px 10px;min-height:34px}
+    .keyboard{margin-top:12px}
+    .key{height:clamp(34px,5.2svh,42px);padding:0 1px}
+    .foot{padding-top:9px;font-size:10px}
+  }
+  @media (max-height:650px) { .keyboard{margin-top:12px}  .shell{padding-top:8px} header{padding-bottom:7px} .statusbar{margin:8px 0 5px} .note{min-height:20px} .board{margin:5px 0 9px;--tile:clamp(32px, 6.2svh, 48px);--gap:4px} .controls{margin-bottom:7px} .key{height:clamp(32px,5.6svh,43px)} .foot{padding-top:8px;font-size:10px} .logo{font-size:27px} }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+  .subline strong{color:var(--accent);font-weight:850;white-space:nowrap}
+  .subline{line-height:1.45;letter-spacing:.07em}
+  #collectionBtn{color:var(--accent)}
+  .foot a,.completioncredit a{color:var(--accent);text-underline-offset:3px}
+  .version{font-size:10px;opacity:.85}
+  .resultbody,.completionbody{text-align:center}
+  .eyebrow{font-size:11px;letter-spacing:.12em;font-weight:800;color:#b8c8df;margin:2px 0 8px}
+  .resultTitle{color:var(--accent);font-size:26px;margin-bottom:14px}
+  .wordtiles{display:flex;gap:5px;justify-content:center;margin:10px 0 13px}
+  .wordtiles span{display:grid;place-items:center;width:clamp(36px,12vw,53px);aspect-ratio:1;background:var(--green);border-radius:6px;font-size:clamp(23px,7vw,32px);font-weight:850;color:white}
+  .wordtiles.revealed span{background:#3d5669;border:1px solid #6a8b99}
+  .resultmessage{font-size:13px;color:var(--muted)}
+  .editorial{text-align:left;border-top:1px solid #36455e;border-bottom:1px solid #36455e;padding:15px 0 4px;margin:13px 0}
+  .editorial h3{font-size:14px;margin:0 0 4px;color:var(--accent);font-weight:800}
+  .editorial h3.history{color:#edbe6f}
+  .editorial p{font-size:14px;line-height:1.55;margin:0 0 14px}
+  .collectionnote{font-size:12px;color:#b6e0ba;line-height:1.5}
+  .resultbody .stats{margin-top:12px}
+  .resultbody .stat span{display:block;line-height:1.25}
+  .collectioncount{font-size:16px;font-weight:800;color:var(--accent);margin:12px 0 7px}
+  progress{display:block;width:100%;height:7px;border:0;appearance:none;border-radius:999px;overflow:hidden;background:#35435b}
+  progress::-webkit-progress-bar{background:#35435b}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:var(--accent)}
+  .collectiongrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}
+  .collectioncell{border:1px solid #477b71;border-radius:7px;min-height:43px;background:#24433e;color:var(--accent);font-size:14px;font-weight:800;letter-spacing:.04em;padding:5px 1px;display:grid;place-items:center}
+  .collectioncell.locked{border-color:#36445b;background:#202e45;color:#8290a7;font-weight:600;letter-spacing:.12em}
+  #collectionDetail .wordtiles{margin-top:20px}
+  .completioncount{font-size:48px;letter-spacing:-.05em;font-weight:850;color:var(--accent);margin:10px 0 15px}
+  .completiontiles{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:300px;margin:0 auto 20px}
+  .completiontiles span{aspect-ratio:1;background:var(--green);border-radius:3px}.completiontiles span:nth-child(3n){background:var(--accent)}.completiontiles span:nth-child(3n+1){background:#64a778}
+  .completionactions{display:grid;gap:8px;margin-top:20px}.completioncredit{font-size:11px}
+  .tile.celebrate{animation:celebrate .34s ease both;animation-delay:calc(var(--i)*65ms)}
+  @keyframes celebrate{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px) scale(1.08);filter:brightness(1.25)}}
+  @media(min-height:801px) and (max-height:900px){.board{--tile:clamp(37px,min(calc((100vw - 74px)/5),6.3svh),57px)}.keyboard{margin-top:17px}}
+  @media(max-height:800px){.foot{padding-top:7px}.shell{padding-bottom:9px}}
+  @media(max-width:370px){.iconbtn{width:35px;height:35px;min-width:35px}.top-tools{gap:4px}.subline{font-size:10px}.dialogbody{padding:17px 15px}.collectioncell{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brandline">
+        <div class="logo"><span class="des">DES</span><span class="break">/</span>NORMLE</div>
+        <div class="subline">Cinco letras · seis tentativas · <strong>Uma palavra!</strong></div>
+      </div>
+      <div class="top-tools">
+        <button class="iconbtn" type="button" id="collectionBtn" aria-label="Minhas palavras" title="Minhas palavras"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-3-7-3-10-2v14c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 2v14"/></svg></button>
+        <button class="iconbtn" type="button" id="infoBtn" aria-label="Como jogar" title="Como jogar">?</button>
+      </div>
+    </header>
+    <div class="statusbar">
+      <span class="pill" id="roundLabel">PALAVRA 01 / 54</span>
+      <span id="tryLabel">TENTATIVA 1 DE 6</span>
+    </div>
+    <div id="notice" class="note" role="status" aria-live="polite"></div>
+    <div id="board" class="board" role="grid" aria-label="Grade de tentativas"></div>
+    <div class="controls">
+      <button class="softbtn" type="button" id="hintBtn">Pista</button>
+      <button class="softbtn" type="button" id="giveUpBtn">Revelar e passar</button>
+    </div>
+    <div id="hintText" hidden></div>
+    <div class="keyboard" id="keyboard" aria-label="Teclado virtual"></div>
+    <div class="foot">Uma palavra pode estar fora da norma e <b>dentro do jogo</b>.<br>Um jogo da <a href="https://ricardojosehlima.github.io/cucalimguistica/" target="_blank" rel="noopener noreferrer">cucalimguística</a>.<br><span class="version">Protótipo 03 · dados salvos neste navegador</span></div>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialogbody">
+      <div class="dialoghead"><h2 id="helpTitle">Como jogar</h2><button class="iconbtn" type="button" id="closeHelp" aria-label="Fechar">×</button></div>
+      <p>Descubra uma palavra de cinco letras em até seis tentativas. Cada palpite recebe pistas sobre a posição das letras.</p>
+      <div class="tinyexample" aria-hidden="true"><div class="exampletile">M</div><div class="exampletile" style="background:#bb924e">E</div><div class="exampletile" style="background:#3f4b61">N</div></div>
+      <p class="explain"><strong style="color:#3fc18e">Verde</strong>: letra na posição certa.<br><strong style="color:#efbe70">Amarelo</strong>: letra presente em outra posição.<br><strong>Cinza</strong>: letra que não entra na resposta, ou ocorrência excedente.</p>
+      <div class="tip">Palavras convencionais e outras formas do português podem ser tentadas. Também aceitamos combinações plausíveis de letras, mesmo quando não constam de dicionários. As respostas vêm de uma seleção de 54 formas. Acentos vocálicos são preenchidos automaticamente nas formas conhecidas; C e Ç são letras diferentes. Um filtro de combinações rejeita sequências muito atípicas, sem exigir que tudo esteja no dicionário.</div>
+      <p>Você pode pedir uma pista curta sobre o sentido da palavra. Ao fim de cada rodada, conheça um pouco da língua e da história dessa forma. Toda palavra revelada entra em Minhas palavras, mesmo se você não a tiver encontrado. Ao completar as 54 palavras, você pode rever a coleção ou jogar novamente. O progresso fica somente neste navegador.</p>
+      <div class="actions"><button class="primary" type="button" id="startBtn">Vamos jogar</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="resultDialog" aria-labelledby="resultTitle">
+    <div class="dialogbody resultbody">
+      <div class="eyebrow" id="resultOutcome"></div>
+      <h2 id="resultTitle" class="resultTitle">Uma palavra!</h2>
+      <div id="resultWord" class="wordtiles" aria-label="Palavra revelada"></div>
+      <p id="resultMessage" class="resultmessage"></p>
+      <section class="editorial"><h3>Na língua</h3><p id="resultLinguistic"></p><h3 class="history">Na história</h3><p id="resultHistory"></p></section>
+      <div id="collectionNote" class="collectionnote"></div>
+      <div class="stats">
+        <div class="stat"><b id="statPlayed">0</b><span>Palavras vistas</span></div>
+        <div class="stat"><b id="statWins">0</b><span>Acertos no total</span></div>
+        <div class="stat"><b id="statProgress">54</b><span>Restantes na coleção</span></div>
+      </div>
+      <div class="actions"><button class="primary" type="button" id="nextBtn">Próxima palavra →</button></div>
+    </div>
+  </dialog>
+  <dialog id="collectionDialog" aria-labelledby="collectionTitle">
+    <div class="dialogbody">
+      <div class="dialoghead"><h2 id="collectionTitle">Minhas palavras</h2><button type="button" id="closeCollection" class="iconbtn" aria-label="Fechar coleção">×</button></div>
+      <div id="collectionCount" class="collectioncount"></div>
+      <progress id="collectionProgress" max="54" value="0" aria-label="Progresso da coleção"></progress>
+      <p id="collectionIntro">Toque em uma palavra para revisitar sua história. As outras ainda estão por descobrir.</p>
+      <div id="collectionGrid" class="collectiongrid"></div>
+      <section id="collectionDetail" hidden>
+        <button type="button" id="backCollection" class="secondary">← Voltar à coleção</button>
+        <div id="detailWord" class="wordtiles"></div>
+        <div class="editorial"><h3>Na língua</h3><p id="detailLinguistic"></p><h3 class="history">Na história</h3><p id="detailHistory"></p></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="completionDialog" aria-labelledby="completionTitle">
+    <div class="dialogbody completionbody">
+      <div class="eyebrow">COLEÇÃO COMPLETA</div>
+      <div class="completioncount">54 / 54</div>
+      <div class="completiontiles" id="completionTiles" aria-hidden="true"></div>
+      <h2 id="completionTitle">54 palavras!</h2>
+      <p>Palavras com histórias, sons e escritas diferentes. Todas dentro do jogo.</p>
+      <div class="completionactions"><button class="primary" type="button" id="completeCollection">Ver minha coleção</button><button class="secondary" type="button" id="replayBtn">Jogar novamente</button></div>
+      <p class="completioncredit">Um jogo da <a href="https://ricardojosehlima.github.io/cucalimguistica/" target="_blank" rel="noopener noreferrer">cucalimguística</a>.</p>
+    </div>
+  </dialog>
+
+<script>
+'use strict';
+const ANSWERS = [
+  {
+    "word": "MENAS",
+    "reference": "menos",
+    "clue": "O contrário de mais.",
+    "linguistic": "Assim como dizemos pouca água, alguns falantes dizem menas água. A palavra acompanha o gênero do substantivo.",
+    "history": "A escrita MENAS aparece em um documento brasileiro de 1798. Não é uma invenção recente."
+  },
+  {
+    "word": "MERMO",
+    "reference": "mesmo",
+    "clue": "Igual, idêntico.",
+    "linguistic": "Em algumas pronúncias brasileiras, o som do S de mesmo se aproxima de um som de R.",
+    "history": "MERMO já foi registrado em uma descrição do português falado no Ceará, publicada em 1937."
+  },
+  {
+    "word": "TAMÉM",
+    "reference": "também",
+    "clue": "Além disso.",
+    "linguistic": "O som do B de também pode desaparecer na fala. É uma pronúncia encontrada em diferentes regiões brasileiras.",
+    "history": "A palavra também nasceu da união de tão e bem. Sua forma já passou por outras transformações e TAMÉM está registrado em dicionários."
+  },
+  {
+    "word": "PREDA",
+    "reference": "pedra",
+    "clue": "Você encontra muitas pelo chão.",
+    "linguistic": "O R de pedra muda de posição. Essa reorganização dos sons recebe o nome de metátese.",
+    "history": "A metátese ajudou a formar o português. A palavra sempre, por exemplo, veio do latim semper, com mudança na posição do R."
+  },
+  {
+    "word": "FAMIA",
+    "reference": "família",
+    "clue": "Parentes, pessoas próximas.",
+    "linguistic": "Alguns sons de família podem desaparecer na fala, dando origem a uma forma com duas sílabas.",
+    "history": "Amadeu Amaral registrou FAMIA em O Dialeto Caipira, obra publicada originalmente em 1920."
+  },
+  {
+    "word": "VRIDO",
+    "reference": "vidro",
+    "clue": "Material de uma janela.",
+    "linguistic": "O R muda de posição dentro da palavra. Esse fenômeno é chamado de metátese.",
+    "history": "A troca de posição dos sons faz parte da história do português. A palavra pergunta, por exemplo, tem parentes históricos com outra posição do R."
+  },
+  {
+    "word": "TAUBA",
+    "reference": "tábua",
+    "clue": "Uma peça comprida de madeira.",
+    "linguistic": "O som representado pelo U muda de posição, reorganizando as sílabas de tábua.",
+    "history": "Antenor Nascentes já registrava TAUBA em O Linguajar Carioca, publicado em 1922."
+  },
+  {
+    "word": "VORTA",
+    "reference": "volta",
+    "clue": "O contrário de ida.",
+    "linguistic": "Em algumas variedades do português, o L no final de uma sílaba pode dar lugar a um som de R.",
+    "history": "Luiz Gonzaga cantou VORTA em Assum Preto, de 1950. A alternância entre L e R é muito mais antiga que essa canção."
+  },
+  {
+    "word": "BRUSA",
+    "reference": "blusa",
+    "clue": "Uma peça de roupa.",
+    "linguistic": "O L do grupo BL pode dar lugar a um R. Esse fenômeno é conhecido como rotacismo.",
+    "history": "O mesmo processo participou da formação da palavra branco, que tem origem no grupo BL."
+  },
+  {
+    "word": "CRARO",
+    "reference": "claro",
+    "clue": "O contrário de escuro.",
+    "linguistic": "O grupo CL pode ser pronunciado como CR. É uma das manifestações do rotacismo.",
+    "history": "O português cravo vem do latim clavus. O R que hoje está na norma surgiu por um processo semelhante."
+  },
+  {
+    "word": "CRUBE",
+    "reference": "clube",
+    "clue": "Lugar para lazer ou prática de esportes.",
+    "linguistic": "O L do grupo CL dá lugar a um R. A estrutura da palavra continua seguindo possibilidades do português.",
+    "history": "Camões empregava palavras com essa alternância entre L e R. Encontramos exemplos em Os Lusíadas, de 1572."
+  },
+  {
+    "word": "PRANO",
+    "reference": "plano",
+    "clue": "O que você faz antes de agir.",
+    "linguistic": "O grupo PL pode dar lugar a PR. Essa alternância recebe o nome de rotacismo.",
+    "history": "O português prazer vem do latim placere. A troca de L por R também participou da formação dessa palavra."
+  },
+  {
+    "word": "CHERO",
+    "reference": "cheiro",
+    "clue": "Aquilo que o nariz percebe.",
+    "linguistic": "A sequência EI pode ser pronunciada como uma única vogal. Talvez você já fale assim.",
+    "history": "A redução de duas vogais a uma só é um processo que existe desde a formação do português."
+  },
+  {
+    "word": "FEJÃO",
+    "reference": "feijão",
+    "clue": "Combina muito bem com arroz.",
+    "linguistic": "Na fala, o ditongo EI pode dar lugar a uma única vogal. A escrita registra essa pronúncia.",
+    "history": "A redução de EI já ocorria em variedades do português europeu séculos atrás e permanece presente no Brasil."
+  },
+  {
+    "word": "DOTOR",
+    "reference": "doutor",
+    "clue": "Título associado a médicos.",
+    "linguistic": "O ditongo OU pode ser pronunciado como uma única vogal. É uma pronúncia muito comum.",
+    "history": "A redução de OU a O ocorre há séculos no português. Não é uma particularidade brasileira."
+  },
+  {
+    "word": "ROBAR",
+    "reference": "roubar",
+    "clue": "Pegar o que pertence a outra pessoa.",
+    "linguistic": "Os dois elementos do ditongo OU podem dar lugar a um único som de vogal.",
+    "history": "A monotongação, nome desse fenômeno, já acontecia no latim falado."
+  },
+  {
+    "word": "BEJAR",
+    "reference": "beijar",
+    "clue": "Demonstrar carinho com os lábios.",
+    "linguistic": "Na fala, o I de beijar nem sempre aparece. BEJAR representa essa possibilidade.",
+    "history": "A redução do ditongo EI tem registros antigos na história do português e ocorre em diferentes variedades da língua."
+  },
+  {
+    "word": "DEXAR",
+    "reference": "deixar",
+    "clue": "O contrário de levar consigo.",
+    "linguistic": "O ditongo EI pode perder um de seus elementos. Essa pronúncia é frequente no português brasileiro.",
+    "history": "A redução de ditongos vem acontecendo há séculos. A escrita nem sempre acompanha essas transformações da fala."
+  },
+  {
+    "word": "QUEJO",
+    "reference": "queijo",
+    "clue": "Feito de leite, vai bem no pão.",
+    "linguistic": "Você pronuncia mesmo o I de queijo? Muitos falantes pronunciam apenas uma vogal nessa sílaba.",
+    "history": "A história do português está cheia de ditongos que surgiram e de outros que desapareceram."
+  },
+  {
+    "word": "CAXÃO",
+    "reference": "caixão",
+    "clue": "Objeto usado em sepultamentos.",
+    "linguistic": "Antes de determinados sons, como o representado pelo X, o ditongo AI pode ser reduzido a uma única vogal.",
+    "history": "A redução de ditongos é antiga nas línguas românicas, que se desenvolveram a partir do latim falado."
+  },
+  {
+    "word": "PAXÃO",
+    "reference": "paixão",
+    "clue": "Um sentimento intenso.",
+    "linguistic": "O ditongo AI pode ser pronunciado como uma única vogal antes do som representado pelo X.",
+    "history": "A redução dos ditongos ocorre há séculos. Os sons que vemos na escrita nem sempre permanecem na fala."
+  },
+  {
+    "word": "PRACA",
+    "reference": "placa",
+    "clue": "Pode indicar o nome de uma rua.",
+    "linguistic": "O grupo PL pode ser pronunciado como PR. É uma manifestação do rotacismo.",
+    "history": "A alternância entre L e R participou da formação de palavras hoje padronizadas, como prega, que veio do latim plica."
+  },
+  {
+    "word": "GEITO",
+    "reference": "jeito",
+    "clue": "Modo ou maneira.",
+    "linguistic": "Antes de E, as letras G e J podem representar o mesmo som. A diferença entre essas escritas não precisa existir na fala.",
+    "history": "A grafia GEITO aparece em um documento brasileiro de 1784."
+  },
+  {
+    "word": "JENTE",
+    "reference": "gente",
+    "clue": "Um conjunto de pessoas.",
+    "linguistic": "O G antes de E e a letra J podem representar o mesmo som. A escrita oferece mais de uma possibilidade.",
+    "history": "JENTE aparece em um documento brasileiro de 1798, preservado em um acervo de textos históricos."
+  },
+  {
+    "word": "FASER",
+    "reference": "fazer",
+    "clue": "Realizar, produzir.",
+    "linguistic": "Entre vogais, S e Z podem representar o mesmo som. FASER e fazer podem ter uma pronúncia idêntica.",
+    "history": "Em um testamento brasileiro de 1854, encontramos exatamente a escrita FASER."
+  },
+  {
+    "word": "PROBE",
+    "reference": "pobre",
+    "clue": "Quem tem poucos recursos.",
+    "linguistic": "O R muda de posição dentro da palavra. Essa reorganização dos sons recebe o nome de metátese.",
+    "history": "A metátese participou da transformação do latim em português. O latim capra, por exemplo, deu origem a cabra com mudança de sonoridade, mas casos como semper e sempre mostram diretamente a mudança de posição dos sons."
+  },
+  {
+    "word": "COIZA",
+    "reference": "coisa",
+    "clue": "Qualquer objeto ou assunto.",
+    "linguistic": "A letra Z pode representar o mesmo som que o S entre vogais. A diferença pode estar apenas na escrita.",
+    "history": "COIZA aparece em um documento brasileiro de 1799. Há mais de dois séculos já se escrevia assim."
+  },
+  {
+    "word": "DANSA",
+    "reference": "dança",
+    "clue": "Movimentos do corpo ao ritmo da música.",
+    "linguistic": "As letras S e Ç podem representar o mesmo som. Aqui temos duas possibilidades de escrita.",
+    "history": "Em 1907, uma proposta de reforma ortográfica recomendava expressamente a escrita DANSA em vez de dança."
+  },
+  {
+    "word": "XEGAR",
+    "reference": "chegar",
+    "clue": "O contrário de partir.",
+    "linguistic": "O X e o CH podem representar o mesmo som. A escrita convencional escolhe um deles.",
+    "history": "A reforma ortográfica portuguesa de 1911 discutiu expressamente a escolha entre X e CH, levando em conta a origem das palavras."
+  },
+  {
+    "word": "XORAR",
+    "reference": "chorar",
+    "clue": "Derramar lágrimas.",
+    "linguistic": "X e CH podem representar uma mesma pronúncia. A diferença está na convenção ortográfica.",
+    "history": "Em fases antigas do português, a escrita era menos uniforme. A grafia podia variar de um escritor para outro."
+  },
+  {
+    "word": "XOVER",
+    "reference": "chover",
+    "clue": "Água caindo do céu.",
+    "linguistic": "O som inicial de chover também pode ser representado pela letra X.",
+    "history": "A escolha entre X e CH tem relação com a história das palavras. Hoje, em grande parte do português, essa distinção não aparece na pronúncia."
+  },
+  {
+    "word": "XEIRO",
+    "reference": "cheiro",
+    "clue": "Pode ser agradável ou desagradável.",
+    "linguistic": "O X e o CH representam o mesmo som em muitas palavras portuguesas.",
+    "history": "A distribuição dessas duas grafias foi discutida nas reformas ortográficas do século XX. É uma questão histórica, não apenas sonora."
+  },
+  {
+    "word": "RESAR",
+    "reference": "rezar",
+    "clue": "Falar com uma divindade.",
+    "linguistic": "A letra S, entre vogais, pode representar o mesmo som que Z.",
+    "history": "A escolha entre S e Z foi objeto de debates e reformas ortográficas ao longo da história do português."
+  },
+  {
+    "word": "ASSÃO",
+    "reference": "ação",
+    "clue": "O contrário de inércia.",
+    "linguistic": "SS e Ç podem representar o mesmo som. A escrita permite diferentes representações dessa sequência sonora.",
+    "history": "A relação entre SS e Ç foi discutida na reforma ortográfica portuguesa de 1911. A escolha depende também da história das palavras."
+  },
+  {
+    "word": "SOUTO",
+    "reference": "solto",
+    "clue": "O contrário de preso.",
+    "linguistic": "Em muitas variedades brasileiras, o L no final da sílaba é pronunciado como um som próximo de U.",
+    "history": "A vocalização de consoantes, ou sua transformação em sons semelhantes aos das vogais, participou da própria formação do português."
+  },
+  {
+    "word": "CRAZE",
+    "reference": "crase",
+    "clue": "Encontro de dois As.",
+    "linguistic": "O S entre vogais pode representar o mesmo som que o Z. A diferença não precisa aparecer na pronúncia.",
+    "history": "Em 1907, uma proposta de reforma ortográfica chegou a defender o uso de Z sempre que o S tivesse esse som."
+  },
+  {
+    "word": "MIXTO",
+    "reference": "misto",
+    "clue": "Uma combinação de coisas diferentes.",
+    "linguistic": "A letra X também pode representar um som de S. Por isso, essas escritas podem ter a mesma pronúncia.",
+    "history": "MIXTO é uma grafia antiga do português e ainda está registrada em dicionários."
+  },
+  {
+    "word": "SERTO",
+    "reference": "certo",
+    "clue": "O contrário de errado.",
+    "linguistic": "Antes de E, a letra C pode representar o mesmo som que S.",
+    "history": "A escolha entre essas letras foi discutida nas reformas ortográficas do século XX. Nem sempre a pronúncia permite decidir como escrever."
+  },
+  {
+    "word": "PINEU",
+    "reference": "pneu",
+    "clue": "A parte de borracha de uma roda.",
+    "linguistic": "Uma vogal pode aparecer entre duas consoantes. Esse fenômeno recebe o nome de epêntese.",
+    "history": "A inserção de vogais ajudou a transformar palavras do latim. Schola, por exemplo, deu origem ao português escola."
+  },
+  {
+    "word": "CABAR",
+    "reference": "acabar",
+    "clue": "Chegar ao fim.",
+    "linguistic": "O primeiro som de acabar desaparece. Esse fenômeno é conhecido como aférese.",
+    "history": "A perda de sons no início das palavras é um processo antigo, que participou da formação das línguas românicas."
+  },
+  {
+    "word": "XICRA",
+    "reference": "xícara",
+    "clue": "Recipiente usado para tomar café.",
+    "linguistic": "Uma vogal desaparece no interior da palavra. A palavra passa a ter duas sílabas.",
+    "history": "Esse tipo de redução já ocorria no latim falado e continua sendo estudado em variedades atuais do português brasileiro."
+  },
+  {
+    "word": "COSCA",
+    "reference": "cócega",
+    "clue": "Faz rir quando alguém nos toca.",
+    "linguistic": "A perda de sons no interior da palavra modifica sua organização silábica.",
+    "history": "A redução de palavras com acento na antepenúltima sílaba já ocorria na passagem do latim ao português."
+  },
+  {
+    "word": "CORGO",
+    "reference": "córrego",
+    "clue": "Um pequeno curso de água.",
+    "linguistic": "Uma vogal desaparece e as consoantes passam a se organizar de outra maneira.",
+    "history": "CORGO é uma forma registrada em estudos da fala brasileira. O processo que a produz é antigo na história do português."
+  },
+  {
+    "word": "UTIMO",
+    "reference": "último",
+    "clue": "O contrário de primeiro.",
+    "linguistic": "O L no interior da palavra pode deixar de ser pronunciado. A escrita registra essa possibilidade.",
+    "history": "As consoantes no final das sílabas sofreram diferentes transformações ao longo da história do português."
+  },
+  {
+    "word": "ARVRE",
+    "reference": "árvore",
+    "clue": "Tem tronco, galhos e folhas.",
+    "linguistic": "Uma vogal desaparece no meio da palavra. O V e o R passam a fazer parte da mesma sílaba.",
+    "history": "A redução de palavras de três sílabas já ocorria na formação do português. ARVRE também está documentada em pesquisas brasileiras atuais."
+  },
+  {
+    "word": "AVOAR",
+    "reference": "voar",
+    "clue": "O que fazem os pássaros no céu.",
+    "linguistic": "Uma vogal aparece no início da palavra. Esse fenômeno recebe o nome de prótese.",
+    "history": "AVOAR já era alvo de correção em 1576, na obra de Duarte Nunes de Leão. A forma continua registrada em dicionários."
+  },
+  {
+    "word": "DOENO",
+    "reference": "doendo",
+    "clue": "O que está acontecendo quando sentimos dor.",
+    "linguistic": "O D da sequência NDO pode desaparecer na pronúncia do gerúndio. É um fenômeno variável do português brasileiro.",
+    "history": "A reorganização de grupos consonantais ocorre há muito tempo nas línguas românicas. A redução de NDO é uma de suas manifestações no português."
+  },
+  {
+    "word": "BUTÃO",
+    "reference": "botão",
+    "clue": "Fecha uma camisa.",
+    "linguistic": "Uma vogal que não recebe o acento da palavra pode mudar de pronúncia. O O dá lugar a U.",
+    "history": "A alternância entre O e U em sílabas sem acento tem registros antigos no português, inclusive em textos medievais."
+  },
+  {
+    "word": "ANTÃO",
+    "reference": "então",
+    "clue": "Naquele momento.",
+    "linguistic": "A vogal inicial pode variar entre A e E. As duas possibilidades fizeram parte do português.",
+    "history": "ANTÃO aparece na obra de Camões, no século XVI, ao lado da forma então."
+  },
+  {
+    "word": "ANTRE",
+    "reference": "entre",
+    "clue": "No espaço que separa duas coisas.",
+    "linguistic": "A vogal inicial apresenta uma forma diferente da que hoje predomina na escrita.",
+    "history": "ANTRE também aparece na obra de Camões. A forma fazia parte do português do século XVI."
+  },
+  {
+    "word": "DECER",
+    "reference": "descer",
+    "clue": "O contrário de subir.",
+    "linguistic": "O grupo SC de descer pode ser representado por uma única letra C sem alterar a pronúncia atual.",
+    "history": "DECER aparece na tradição textual de Os Lusíadas, de Camões, obra publicada em 1572."
+  },
+  {
+    "word": "NACER",
+    "reference": "nascer",
+    "clue": "O início da vida.",
+    "linguistic": "Antes de E, tanto SC quanto C podem representar o mesmo som na pronúncia atual.",
+    "history": "NACER é uma forma encontrada em textos antigos do português, inclusive na tradição textual da obra de Camões."
+  },
+  {
+    "word": "IMIGO",
+    "reference": "inimigo",
+    "clue": "O contrário de aliado.",
+    "linguistic": "A palavra apresenta uma forma reduzida em relação a inimigo. As duas formas coexistiram historicamente.",
+    "history": "Camões empregou IMIGO em Os Lusíadas, de 1572. Essa palavra já esteve na literatura considerada clássica."
+  },
+  {
+    "word": "FOGIR",
+    "reference": "fugir",
+    "clue": "Escapar de algum lugar.",
+    "linguistic": "O e U podem alternar em sílabas sem acento. FOGIR conserva uma forma antiga dessa palavra.",
+    "history": "FOGIR está documentado na história do português. O U da forma hoje padronizada resultou de uma transformação vocálica."
+  }
+];
+const SAVE_KEY = 'desnormle-prototipo-01'; // Mantém o progresso da V1.
+const MAX_TRIES = 6;
+const letterRows = ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNM'];
+const ANSWER_MAP = new Map(ANSWERS.map(a => [fold(a.word), a.word]));
+const wordsByName = new Map(ANSWERS.map(a => [a.word, a]));
+const $ = s => document.querySelector(s);
+const board = $('#board'), keyboard = $('#keyboard');
+let resultTimer;
+
+function fold(s) {
+  // Ignora acentos das vogais, mas preserva a distinção C/Ç.
+  // Em NFD, o sinal da cedilha (U+0327) NÃO é removido.
+  return s.toLocaleUpperCase('pt-BR').normalize('NFD')
+    .replace(/[\u0300\u0301\u0302\u0303\u0308]/g, '')
+    .normalize('NFC');
+}
+function shuffle(a) {
+  const result = [...a];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function freshState() {
+  return {order: shuffle(ANSWERS.map(a=>a.word)), index: 0, input: '', guesses: [], hint: false, finished: null, stats: {played: 0, wins: 0}, cycle:1, discovered:[], cycleWins:0, complete:false};
+}
+function loadState() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (saved && Array.isArray(saved.order) && saved.order.length===ANSWERS.length && saved.order.every(x=>wordsByName.has(x)) && Number.isInteger(saved.index) && saved.index>=0 && saved.index<ANSWERS.length && Array.isArray(saved.guesses) && typeof saved.input==='string' && typeof saved.hint==='boolean' && saved.stats && typeof saved.stats.played==='number' && typeof saved.stats.wins==='number') return migrateState(saved);
+  } catch (e) {}
+  return freshState();
+}
+function migrateState(saved){
+  const prior = saved.order.slice(0, saved.index + (saved.finished ? 1 : 0));
+  // V2 recorded the order and index, but not the history across cycles.
+  if (!Array.isArray(saved.discovered)) saved.discovered = saved.cycle>1 ? ANSWERS.map(a=>a.word) : prior;
+  saved.discovered = [...new Set([...saved.discovered, ...prior].filter(w=>wordsByName.has(w)))];
+  saved.cycleWins = Number.isInteger(saved.cycleWins) ? saved.cycleWins : saved.cycle===1 ? saved.stats.wins : null;
+  saved.complete = saved.complete===true;
+  return saved;
+}
+let state = loadState();
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch(e) {} }
+function answer() { return wordsByName.get(state.order[state.index]); }
+function displayForm(typed) {
+  const folded = fold(typed);
+  return ANSWER_MAP.get(folded) || typed.toLocaleUpperCase('pt-BR');
+}
+// Filtro permissivo de combinações de LETRAS, não teste de existência lexical.
+// As palavras de resposta e exceções reconhecidas têm prioridade.
+const KNOWN_EXCEPTIONS = new Set([
+  'PIZZA', 'HOBBY', 'RUGBY', 'BYTES', 'KARMA', 'WAFER'
+]);
+// Encontros consonantais possíveis no início: alguns são pouco frequentes.
+const INITIAL_PAIRS = new Set([
+  'PR','BR','TR','DR','CR','GR','FR','VR',
+  'PL','BL','CL','GL','FL',
+  'CH','LH','NH','GN','PN','PS','PT','MN'
+]);
+// Encontros de duas consoantes no interior: uma coda admissível seguida
+// de início de sílaba, ou um encontro culto/emprestado reconhecível.
+const MEDIAL_CODA = new Set('LMNRSX');
+const MEDIAL_EXCEPTIONS = new Set([
+  'CT','BT','TM','TN','GM','PS','PT','GN','MN','FT',
+  'PC','PN','PM','DM','DV','DG','DJ'
+]);
+const CONSONANTS = new Set('BCÇDFGHJKLMNPQRSTVWXYZ');
+const ALLOWED_FINAL = new Set('AEIOULMNRSXZ');
+const EXTRA_FINAL_PAIRS = new Set(['NS']);
+function isConsonant(letter) { return CONSONANTS.has(letter); }
+function isPlausible(typed) {
+  const s=fold(typed);
+  if (ANSWER_MAP.has(s) || KNOWN_EXCEPTIONS.has(s)) return true;
+  if (!/^[A-ZÇ]{5}$/.test(s)) return false;
+  if (!/[AEIOU]/.test(s)) return false;
+  // Nada de quatro vogais em sequência; três letras idênticas também não.
+  if (/[AEIOU]{4}/.test(s) || /(.)\1\1/.test(s)) return false;
+  if (s[0]==='Ç' || s[4]==='Ç') return false;
+  // Vogais duplas são possíveis (GRAAL, CREEM, XIITA, ENJOO).
+  // Entre consoantes, só RR e SS são duplicações usuais neste filtro.
+  for (let i=0;i<4;i++) {
+    if (s[i]===s[i+1] && isConsonant(s[i]) &&
+        !['RR','SS'].includes(s.slice(i,i+2))) return false;
+  }
+  if (!ALLOWED_FINAL.has(s[4])) return false;
+  // Em geral não aceitamos duas consoantes finais, salvo NS.
+  if (isConsonant(s[3]) && isConsonant(s[4]) &&
+      !EXTRA_FINAL_PAIRS.has(s.slice(3,5))) return false;
+  if (isConsonant(s[0]) && isConsonant(s[1]) &&
+      !INITIAL_PAIRS.has(s.slice(0,2))) return false;
+  for (let i=1;i<4;i++) {
+    if (!isConsonant(s[i]) || !isConsonant(s[i+1])) continue;
+    const pair=s.slice(i,i+2);
+    if (!INITIAL_PAIRS.has(pair) && !MEDIAL_CODA.has(s[i]) &&
+        !MEDIAL_EXCEPTIONS.has(pair)) return false;
+  }
+  // Três consoantes consecutivas só com coda + encontro inicial conhecido,
+  // como S+TR em ASTRO e X+TR em EXTRA.
+  for (let i=0;i<3;i++) {
+    if ([s[i],s[i+1],s[i+2]].every(isConsonant)) {
+      if (i===0 || !MEDIAL_CODA.has(s[i]) ||
+          !INITIAL_PAIRS.has(s.slice(i+1,i+3))) return false;
+    }
+  }
+  return true;
+}
+function grade(guess, target) {
+  const g = [...fold(guess)], t = [...fold(target)], out = Array(5).fill('absent'), pool = new Map();
+  for (let i=0; i<5;i++) {
+    if (g[i]===t[i]) out[i]='correct';
+    else pool.set(t[i], (pool.get(t[i]) || 0)+1);
+  }
+  for (let i=0;i<5;i++) {
+    if (out[i]==='correct') continue;
+    const n=pool.get(g[i])||0;
+    if (n>0){out[i]='present';pool.set(g[i],n-1);}
+  }
+  return out;
+}
+function createUI() {
+  board.innerHTML='';
+  for (let r=0;r<MAX_TRIES;r++) {
+    const row=document.createElement('div');row.className='grid-row';row.setAttribute('role','row');row.dataset.row=r;
+    for (let c=0;c<5;c++) {
+      const cell=document.createElement('div');cell.className='tile';cell.setAttribute('role','gridcell');cell.dataset.col=c;row.appendChild(cell);
+    }
+    board.appendChild(row);
+  }
+  keyboard.innerHTML='';
+  letterRows.forEach((str,i)=>{
+    const row=document.createElement('div');row.className='keyrow';
+    if (i===2) row.appendChild(makeKey('APAGAR','BACKSPACE',true));
+    for(const letter of str) row.appendChild(makeKey(letter,letter,false));
+    if (i===2) row.appendChild(makeKey('ENTER','ENTER',true));
+    keyboard.appendChild(row);
+  });
+}
+function makeKey(label,code,special){
+  const btn=document.createElement('button');btn.type='button';btn.className='key'+(special?' special '+(code==='BACKSPACE'?'erase':'confirm'):'');btn.textContent=label;btn.dataset.key=code;btn.setAttribute('aria-label',code==='BACKSPACE'?'Apagar':code==='ENTER'?'Enviar tentativa':`Letra ${label}`);
+  btn.addEventListener('click',()=>press(code));return btn;
+}
+function colorPriority(s){return {absent:1,present:2,correct:3}[s]||0;}
+function render() {
+  $('#roundLabel').textContent=`${String(state.discovered.length).padStart(2,'0')} / ${ANSWERS.length} VISTAS`;
+  $('#tryLabel').textContent=state.finished? 'RODADA ENCERRADA' : `TENTATIVA ${Math.min(state.guesses.length+1,MAX_TRIES)} DE ${MAX_TRIES}`;
+  for(let r=0;r<MAX_TRIES;r++){
+    const row=board.children[r];
+    const isSubmitted=r<state.guesses.length;
+    const visible=isSubmitted?displayForm(state.guesses[r]):r===state.guesses.length?displayForm(state.input):'';
+    const classes=isSubmitted?grade(state.guesses[r],answer().word):null;
+    [...row.children].forEach((tile,c)=>{
+      tile.className='tile';tile.textContent=[...visible][c]||'';
+      tile.setAttribute('aria-label',tile.textContent||'vazio');
+      if(classes) tile.classList.add(classes[c]);
+      else if(tile.textContent) tile.classList.add('filled');
+      if(!isSubmitted && !state.finished && r===state.guesses.length) tile.classList.add('current');
+    });
+  }
+  const grades=new Map();
+  state.guesses.forEach(g=>grade(g,answer().word).forEach((className,i)=>{
+    const letter=fold(g)[i];if(colorPriority(className)>colorPriority(grades.get(letter)))grades.set(letter,className);
+  }));
+  keyboard.querySelectorAll('button').forEach(btn=>{
+    btn.classList.remove('absent','present','correct');
+    const stat=grades.get(fold(btn.dataset.key));if(stat)btn.classList.add(stat);
+  });
+  $('#hintBtn').disabled=!!state.finished || state.hint;
+  $('#hintBtn').textContent=state.hint?'Pista aberta':'Pista';
+  $('#giveUpBtn').disabled=!!state.finished;
+  const hintBox=$('#hintText');hintBox.hidden=!state.hint;
+  hintBox.textContent=state.hint?answer().clue:'';
+}
+function notice(text, kind=''){
+  const el=$('#notice');el.textContent=text;el.className='note '+kind;
+}
+function shake(){
+  const row=board.children[Math.min(state.guesses.length,MAX_TRIES-1)];
+  row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');
+}
+function press(key){
+  if (document.querySelector('dialog[open]') || state.finished || state.complete) return;
+  if (key==='ENTER')return submit();
+  if (key==='BACKSPACE') {
+    state.input=[...state.input].slice(0,-1).join('');notice('');save();render();return;
+  }
+  if (!/^[A-ZÇ]$/i.test(key))return;
+  if ([...state.input].length>=5)return;
+  state.input+=key.toLocaleUpperCase('pt-BR');
+  notice('');save();render();
+  const tile=board.children[state.guesses.length]?.children[[...state.input].length-1];
+  if(tile){tile.classList.add('pop');setTimeout(()=>tile.classList.remove('pop'),130);}
+}
+function submit(){
+  if([...state.input].length!==5){notice('Digite cinco letras.','error');shake();return;}
+  if(!isPlausible(state.input)){
+    notice('Combinação de letras muito atípica. Tente outra.','error');shake();return;
+  }
+  const guess=displayForm(state.input);
+  state.guesses.push(guess);state.input='';
+  const success=fold(guess)===fold(answer().word);
+  if(success || state.guesses.length===MAX_TRIES)finish(success?'win':'lose');
+  else {notice('');save();render();}
+}
+function finish(kind){
+  if(state.finished || state.complete) return;
+  state.finished=kind;state.input='';
+  state.stats.played++;
+  if(kind==='win'){state.stats.wins++;if(state.cycleWins!==null)state.cycleWins++;}
+  if(!state.discovered.includes(answer().word))state.discovered.push(answer().word);
+  save();render();
+  if(kind==='win' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    notice('UMA PALAVRA!','success');
+    const row=board.children[state.guesses.length-1];
+    [...row.children].forEach((tile,i)=>{tile.style.setProperty('--i',i);tile.classList.add('celebrate');});
+    resultTimer=setTimeout(showResult,660);
+  } else showResult();
+}
+function setWordTiles(el,word,revealed=false){
+  el.replaceChildren();el.classList.toggle('revealed',revealed);el.setAttribute('aria-label',word);
+  for(const letter of word){const span=document.createElement('span');span.textContent=letter;span.setAttribute('aria-hidden','true');el.append(span);}
+}
+function showResult(){
+  const a=answer();
+  if(!state.finished || state.complete || $('#resultDialog').open)return;
+  if(document.querySelector('dialog[open]')){resultTimer=setTimeout(showResult,200);return;}
+  $('#resultOutcome').textContent=state.finished==='win'?'VOCÊ ENCONTROU A PALAVRA!':state.finished==='skip'?'PALAVRA REVELADA':'A PALAVRA DESTA VEZ ERA…';
+  setWordTiles($('#resultWord'),a.word,state.finished!=='win');
+  $('#resultMessage').textContent=state.finished==='win'?`Você encontrou em ${state.guesses.length} tentativa${state.guesses.length>1?'s':''}.`:state.finished==='skip'?'Você decidiu descobrir a palavra.':'Foram seis tentativas.';
+  $('#resultLinguistic').textContent=a.linguistic;
+  $('#resultHistory').textContent=a.history;
+  $('#collectionNote').textContent='A palavra está na sua coleção.';
+  $('#statPlayed').textContent=state.discovered.length;
+  $('#statWins').textContent=state.stats.wins;
+  $('#statProgress').textContent=ANSWERS.length-state.discovered.length;
+  $('#nextBtn').textContent=state.index===ANSWERS.length-1?'Concluir ciclo →':'Próxima palavra →';
+  $('#resultDialog').showModal();
+  notice('Rodada encerrada.',state.finished==='win'?'success':'');
+}
+function next(){
+  if(!state.finished || state.complete)return;
+  $('#resultDialog').close();
+  if(state.index===ANSWERS.length-1){state.complete=true;save();showCompletion();return;}
+  state.index++;
+  state.guesses=[];state.input='';state.hint=false;state.finished=null;
+  save();render();notice('');
+}
+function showCompletion(){
+  if(!$('#completionDialog').open)$('#completionDialog').showModal();
+}
+function replay(){
+  $('#completionDialog').close();
+  const previous=state.order.at(-1);
+  state.order=shuffle(ANSWERS.map(a=>a.word));
+  if(state.order[0]===previous && state.order.length>1)[state.order[0],state.order[1]]=[state.order[1],state.order[0]];
+  state.index=0;state.cycle=(state.cycle||1)+1;state.cycleWins=0;
+  state.guesses=[];state.input='';state.hint=false;state.finished=null;state.complete=false;
+  save();render();notice('');
+}
+let returnToCompletion=false;
+function openCollection(fromCompletion=false){
+  returnToCompletion=fromCompletion;
+  if(fromCompletion)$('#completionDialog').close();
+  const seen=[...state.discovered].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('#collectionCount').textContent=`${seen.length} / ${ANSWERS.length} palavras vistas`;
+  $('#collectionProgress').value=seen.length;
+  const grid=$('#collectionGrid');grid.replaceChildren();
+  for(const word of seen){
+    const btn=document.createElement('button');btn.type='button';btn.className='collectioncell';btn.textContent=word;
+    btn.addEventListener('click',()=>showDetail(word));grid.append(btn);
+  }
+  for(let i=seen.length;i<ANSWERS.length;i++){
+    const cell=document.createElement('span');cell.className='collectioncell locked';cell.textContent='?????';cell.setAttribute('aria-label','Palavra ainda não revelada');grid.append(cell);
+  }
+  showCollectionGrid();$('#collectionDialog').showModal();
+}
+function showCollectionGrid(){
+  $('#collectionDetail').hidden=true;$('#collectionGrid').hidden=false;$('#collectionIntro').hidden=false;
+  $('#collectionGrid').style.display='grid';
+}
+function showDetail(word){
+  if(!state.discovered.includes(word))return;
+  const a=wordsByName.get(word);
+  $('#collectionGrid').hidden=true;$('#collectionGrid').style.display='none';$('#collectionIntro').hidden=true;$('#collectionDetail').hidden=false;
+  setWordTiles($('#detailWord'),word);$('#detailLinguistic').textContent=a.linguistic;$('#detailHistory').textContent=a.history;
+  $('#collectionDialog').scrollTop=0;$('#backCollection').focus();
+}
+
+createUI();render();
+keyboard.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape')return;
+  if(e.key==='Enter'||e.key==='Backspace') {e.preventDefault();press(e.key==='Enter'?'ENTER':'BACKSPACE');return;}
+  if(/^[a-zç]$/i.test(e.key)){press(e.key.toLocaleUpperCase('pt-BR'));}
+});
+$('#infoBtn').addEventListener('click',()=>$('#helpDialog').showModal());
+$('#closeHelp').addEventListener('click',()=>$('#helpDialog').close());
+$('#startBtn').addEventListener('click',()=>$('#helpDialog').close());
+$('#hintBtn').addEventListener('click',()=>{if(state.finished||state.complete)return;state.hint=true;save();render();notice('');});
+$('#giveUpBtn').addEventListener('click',()=>{
+  if(state.finished)return;
+  if(window.confirm('Revelar esta palavra e ir para a próxima?'))finish('skip');
+});
+$('#nextBtn').addEventListener('click',next);
+$('#collectionBtn').addEventListener('click',()=>{if(!state.finished&&!state.complete)openCollection();});
+$('#closeCollection').addEventListener('click',()=>$('#collectionDialog').close());
+$('#backCollection').addEventListener('click',showCollectionGrid);
+$('#collectionDialog').addEventListener('close',()=>{if(returnToCompletion){returnToCompletion=false;showCompletion();}});
+$('#completeCollection').addEventListener('click',()=>openCollection(true));
+$('#replayBtn').addEventListener('click',replay);
+for(const id of ['resultDialog','completionDialog'])$('#'+id).addEventListener('cancel',e=>e.preventDefault());
+for(let i=0;i<ANSWERS.length;i++)$('#completionTiles').append(document.createElement('span'));
+save();
+if(state.complete)showCompletion();else if(state.finished)showResult();
+</script>
+</body>
+</html>
